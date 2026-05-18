@@ -20,5 +20,4 @@ public class ServiceRequest
 
     public decimal CostZAR { get; set; }
 
-    public ServiceRequestStatus Status { get; set; }
 }

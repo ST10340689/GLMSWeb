@@ -1,5 +1,6 @@
 ﻿using GLMSInfrastructure.Data;
 using GLMSInfrastructure.Models;
+using GLMSInfrastructure.Models.Enums;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -51,10 +52,10 @@ namespace GLMSWeb.Controllers
         // GET: Contracts/Create
         public IActionResult Create()
         {
-            ViewData["ClientId"] = new SelectList(
-                _context.Clients,
-                "Id",
-                "Name"
+            ViewData["ClientId"] = new SelectList(_context.Clients, "Id", "Name");
+
+            ViewData["StatusList"] = new SelectList(
+                Enum.GetValues(typeof(ContractStatus))
             );
 
             return View();
@@ -119,11 +120,11 @@ namespace GLMSWeb.Controllers
             var contract = await _context.Contracts.FindAsync(id);
             if (contract == null) return NotFound();
 
-            ViewData["ClientId"] = new SelectList(
-                _context.Clients,
-                "Id",
-                "Name",
-                contract.ClientId
+            ViewData["ClientId"] = new SelectList(_context.Clients, "Id", "Name", contract.ClientId);
+
+            ViewData["StatusList"] = new SelectList(
+                Enum.GetValues(typeof(ContractStatus)),
+                contract.Status
             );
 
             return View(contract);

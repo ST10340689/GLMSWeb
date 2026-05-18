@@ -1,4 +1,5 @@
-﻿using GLMSInfrastructure.Data;
+﻿using Azure.Core;
+using GLMSInfrastructure.Data;
 using GLMSInfrastructure.Models;
 using GLMSInfrastructure.Models.Enums;
 using GLMSInfrastructure.Services;
@@ -23,7 +24,7 @@ namespace GLMSWeb.Controllers
         }
 
         // GET: ServiceRequests
-        public async Task<IActionResult> Index(string search, ServiceRequestStatus? status)
+        public async Task<IActionResult> Index(string search, ContractStatus? status)
         {
             var requests = _context.ServiceRequests
                 .Include(s => s.Contract)
@@ -38,7 +39,7 @@ namespace GLMSWeb.Controllers
 
             if (status.HasValue)
             {
-                requests = requests.Where(x => x.Status == status.Value);
+                requests = requests.Where(x => x.Contract.Status == status.Value);
             }
 
             return View(await requests.ToListAsync());
@@ -83,10 +84,9 @@ namespace GLMSWeb.Controllers
             {
                 ModelState.AddModelError("", "Selected contract does not exist.");
             }
-            else if (contract.Status == ContractStatus.Expired ||
-                     contract.Status == ContractStatus.OnHold)
+            else if (contract.Status == ContractStatus.Expired)
             {
-                ModelState.AddModelError("", "Contract is not active.");
+                ModelState.AddModelError("", "Cannot create request: Contract is expired.");
             }
 
             if (!ModelState.IsValid)
@@ -121,10 +121,6 @@ namespace GLMSWeb.Controllers
 
             LoadContractsDropdown(serviceRequest.ContractId);
 
-            ViewData["StatusList"] = new SelectList(
-                Enum.GetValues(typeof(ServiceRequestStatus)),
-                serviceRequest.Status
-            );
             return View(serviceRequest);
         }
         // POST: Edit
@@ -135,7 +131,6 @@ namespace GLMSWeb.Controllers
             if (id != serviceRequest.Id)
                 return NotFound();
 
-            
             var contract = await _context.Contracts
                 .FirstOrDefaultAsync(c => c.Id == serviceRequest.ContractId);
 
@@ -153,12 +148,11 @@ namespace GLMSWeb.Controllers
             {
                 try
                 {
-
                     var exchangeRate = await _currencyService.GetUsdToZarRate();
+
                     serviceRequest.ExchangeRate = exchangeRate;
                     serviceRequest.CostZAR = serviceRequest.CostUSD * exchangeRate;
 
-                    
                     _context.Update(serviceRequest);
                     await _context.SaveChangesAsync();
                 }
@@ -173,7 +167,6 @@ namespace GLMSWeb.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            
             LoadContractsDropdown(serviceRequest.ContractId);
             return View(serviceRequest);
         }

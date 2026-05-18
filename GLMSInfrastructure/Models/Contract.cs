@@ -13,9 +13,9 @@ namespace GLMSInfrastructure.Models
         public DateTime EndDate { get; set; }
 
         public string ServiceLevel { get; set; }
-
-        public ContractStatus Status { get; set; }
+        public ContractStatus Status { get; set; } = ContractStatus.Draft;
 
         public string? SignedAgreementPath { get; set; }
+
     }
 }

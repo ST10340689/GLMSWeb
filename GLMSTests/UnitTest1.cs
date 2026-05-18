@@ -17,18 +17,7 @@ namespace GLMSTests
 
             request.CostZAR = request.CostUSD * request.ExchangeRate;
 
-            Assert.Equal(185, request.CostZAR);
-        }
-
-        [Fact]
-        public void ServiceRequest_Can_Have_Status_Assigned()
-        {
-            var request = new ServiceRequest
-            {
-                Status = ServiceRequestStatus.Active
-            };
-
-            Assert.Equal(ServiceRequestStatus.Active, request.Status);
+            Assert.Equal(185m, request.CostZAR);
         }
 
         [Fact]
@@ -43,12 +32,23 @@ namespace GLMSTests
         }
 
         [Fact]
-        public void ServiceRequestStatus_Enum_Should_Have_Correct_Values()
+        public void ContractStatus_Enum_Should_Have_Correct_Values()
         {
-            Assert.Equal(0, (int)ServiceRequestStatus.Draft);
-            Assert.Equal(1, (int)ServiceRequestStatus.Active);
-            Assert.Equal(2, (int)ServiceRequestStatus.Expired);
-            Assert.Equal(3, (int)ServiceRequestStatus.OnHold);
+            Assert.Equal(0, (int)ContractStatus.Draft);
+            Assert.Equal(1, (int)ContractStatus.Active);
+            Assert.Equal(2, (int)ContractStatus.Expired);
+            Assert.Equal(3, (int)ContractStatus.OnHold);
+        }
+
+        [Fact]
+        public void ServiceRequest_Should_Not_Contain_Status()
+        {
+            var request = new ServiceRequest();
+
+            // verifies design rule: no status field exists
+            Assert.Null(
+                typeof(ServiceRequest).GetProperty("Status")
+            );
         }
     }
 }
