@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace GLMSWeb.Controllers
@@ -29,6 +30,22 @@ namespace GLMSWeb.Controllers
                 .Include(c => c.Client);
 
             return View(contracts.ToList());
+        }
+
+        // GET: Contracts/Details/5
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null)
+                return NotFound();
+
+            var contract = await _context.Contracts
+                .Include(c => c.Client)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (contract == null)
+                return NotFound();
+
+            return View(contract);
         }
 
         // GET: Contracts/Create
@@ -84,7 +101,6 @@ namespace GLMSWeb.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // reload dropdown on failure
             ViewData["ClientId"] = new SelectList(
                 _context.Clients,
                 "Id",
