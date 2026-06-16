@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.36915.13 d17.14
+VisualStudioVersion = 17.14.36915.13
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GLMSWeb", "GLMSWeb\GLMSWeb.csproj", "{29766898-6AD4-4FA5-B94C-F68872589BF1}"
 EndProject
@@ -10,6 +10,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GLMSInfrastructure", "GLMSInfrastructure\GLMSInfrastructure.csproj", "{F8B21C13-BEE7-4903-904A-6111311C1333}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GLMSTests", "GLMSTests\GLMSTests.csproj", "{FDA22097-9022-4722-A58F-C69C3B922BB8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GLMSApi", "GLMSApi\GLMSApi.csproj", "{73E05D8E-687C-462B-AFC1-77A2BF7C8067}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,6 +35,10 @@ Global
 		{FDA22097-9022-4722-A58F-C69C3B922BB8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FDA22097-9022-4722-A58F-C69C3B922BB8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FDA22097-9022-4722-A58F-C69C3B922BB8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{73E05D8E-687C-462B-AFC1-77A2BF7C8067}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{73E05D8E-687C-462B-AFC1-77A2BF7C8067}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{73E05D8E-687C-462B-AFC1-77A2BF7C8067}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{73E05D8E-687C-462B-AFC1-77A2BF7C8067}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,220 +1,100 @@
-﻿using Azure.Core;
-using GLMSInfrastructure.Data;
-using GLMSInfrastructure.Models;
-using GLMSInfrastructure.Models.Enums;
-using GLMSInfrastructure.Services;
+﻿using GLMSInfrastructure.Models;
+using GLMSWeb.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-
 
 namespace GLMSWeb.Controllers
 {
     public class ServiceRequestsController : Controller
     {
-        private readonly GLMSDbContext _context;
-        private readonly CurrencyService _currencyService;
+        private readonly ServiceRequestsApiService _api;
 
-        public ServiceRequestsController(
-            GLMSDbContext context,
-            CurrencyService currencyService)
+        public ServiceRequestsController(ServiceRequestsApiService api)
         {
-            _context = context;
-            _currencyService = currencyService;
+            _api = api;
         }
 
         // GET: ServiceRequests
-        public async Task<IActionResult> Index(string search, ContractStatus? status)
+        public async Task<IActionResult> Index()
         {
-            var requests = _context.ServiceRequests
-                .Include(s => s.Contract)
-                .AsQueryable();
-
-            if (!string.IsNullOrEmpty(search))
-            {
-                requests = requests.Where(x =>
-                    x.Description.Contains(search) ||
-                    x.Contract.ServiceLevel.Contains(search));
-            }
-
-            if (status.HasValue)
-            {
-                requests = requests.Where(x => x.Contract.Status == status.Value);
-            }
-
-            return View(await requests.ToListAsync());
+            var requests = await _api.GetServiceRequests();
+            return View(requests);
         }
 
         // GET: Details
-        public async Task<IActionResult> Details(int? id)
+        public async Task<IActionResult> Details(int id)
         {
-            if (id == null) return NotFound();
+            var request = await _api.GetServiceRequest(id);
 
-            var serviceRequest = await _context.ServiceRequests
-                .Include(s => s.Contract)
-                .FirstOrDefaultAsync(m => m.Id == id);
+            if (request == null)
+                return NotFound();
 
-            if (serviceRequest == null) return NotFound();
-
-            return View(serviceRequest);
+            return View(request);
         }
 
         // GET: Create
         public IActionResult Create()
         {
-            LoadContractsDropdown();
-
-            ViewData["StatusList"] = new SelectList(
-                Enum.GetValues(typeof(ServiceRequestStatus))
-            );
-
             return View();
         }
 
-
         // POST: Create
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(ServiceRequest serviceRequest)
+        public async Task<IActionResult> Create(ServiceRequest request)
         {
-            var contract = await _context.Contracts
-                .FirstOrDefaultAsync(c => c.Id == serviceRequest.ContractId);
+            var success = await _api.CreateServiceRequest(request);
 
-            if (contract == null)
+            if (!success)
             {
-                ModelState.AddModelError("", "Selected contract does not exist.");
+                ModelState.AddModelError("", "Failed to create service request via API");
+                return View(request);
             }
-            else if (contract.Status == ContractStatus.Expired)
-            {
-                ModelState.AddModelError("", "Cannot create request: Contract is expired.");
-            }
-
-            if (!ModelState.IsValid)
-            {
-                LoadContractsDropdown(serviceRequest.ContractId);
-
-                ViewData["StatusList"] = new SelectList(
-                    Enum.GetValues(typeof(ServiceRequestStatus))
-                );
-
-                return View(serviceRequest);
-            }
-
-            var rate = await _currencyService.GetUsdToZarRate();
-
-            serviceRequest.ExchangeRate = rate;
-            serviceRequest.CostZAR = serviceRequest.CostUSD * rate;
-
-            _context.ServiceRequests.Add(serviceRequest);
-            await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
 
         // GET: Edit
-        public async Task<IActionResult> Edit(int? id)
+        public async Task<IActionResult> Edit(int id)
         {
-            if (id == null) return NotFound();
+            var request = await _api.GetServiceRequest(id);
 
-            var serviceRequest = await _context.ServiceRequests.FindAsync(id);
-            if (serviceRequest == null) return NotFound();
-
-            LoadContractsDropdown(serviceRequest.ContractId);
-
-            return View(serviceRequest);
-        }
-        // POST: Edit
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, ServiceRequest serviceRequest)
-        {
-            if (id != serviceRequest.Id)
+            if (request == null)
                 return NotFound();
 
-            var contract = await _context.Contracts
-                .FirstOrDefaultAsync(c => c.Id == serviceRequest.ContractId);
+            return View(request);
+        }
 
-            if (contract == null)
+        // POST: Edit
+        [HttpPost]
+        public async Task<IActionResult> Edit(ServiceRequest request)
+        {
+            var success = await _api.UpdateServiceRequest(request);
+
+            if (!success)
             {
-                ModelState.AddModelError("", "Selected contract does not exist.");
-            }
-            else if (contract.Status == ContractStatus.Expired ||
-                     contract.Status == ContractStatus.OnHold)
-            {
-                ModelState.AddModelError("", "Cannot update Service Request. Contract is inactive.");
-            }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    var exchangeRate = await _currencyService.GetUsdToZarRate();
-
-                    serviceRequest.ExchangeRate = exchangeRate;
-                    serviceRequest.CostZAR = serviceRequest.CostUSD * exchangeRate;
-
-                    _context.Update(serviceRequest);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!ServiceRequestExists(serviceRequest.Id))
-                        return NotFound();
-                    else
-                        throw;
-                }
-
-                return RedirectToAction(nameof(Index));
+                ModelState.AddModelError("", "Failed to update service request via API");
+                return View(request);
             }
 
-            LoadContractsDropdown(serviceRequest.ContractId);
-            return View(serviceRequest);
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: Delete
-        public async Task<IActionResult> Delete(int? id)
+        public async Task<IActionResult> Delete(int id)
         {
-            if (id == null) return NotFound();
+            var request = await _api.GetServiceRequest(id);
 
-            var serviceRequest = await _context.ServiceRequests
-                .Include(s => s.Contract)
-                .FirstOrDefaultAsync(m => m.Id == id);
+            if (request == null)
+                return NotFound();
 
-            if (serviceRequest == null) return NotFound();
-
-            return View(serviceRequest);
+            return View(request);
         }
 
         // POST: Delete
         [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var serviceRequest = await _context.ServiceRequests.FindAsync(id);
-
-            if (serviceRequest != null)
-                _context.ServiceRequests.Remove(serviceRequest);
-
-            await _context.SaveChangesAsync();
+            await _api.DeleteServiceRequest(id);
             return RedirectToAction(nameof(Index));
-        }
-
-        // Helper: Dropdown
-        private void LoadContractsDropdown(int? selected = null)
-        {
-            var contracts = _context.Contracts
-                .Select(c => new
-                {
-                    c.Id,
-                    Display = $"Contract {c.Id} - {c.ServiceLevel} - {c.Status}"
-                });
-
-            ViewData["ContractId"] = new SelectList(contracts, "Id", "Display", selected);
-        }
-
-        private bool ServiceRequestExists(int id)
-        {
-            return _context.ServiceRequests.Any(e => e.Id == id);
         }
     }
 }
