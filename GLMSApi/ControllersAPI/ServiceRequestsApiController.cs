@@ -1,5 +1,4 @@
 ﻿using GLMSInfrastructure.Data;
-using GLMSInfrastructure.DTOs;
 using GLMSInfrastructure.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,19 +18,12 @@ namespace GLMSApi.Controllers
 
         // GET: api/servicerequests
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetServiceRequests()
         {
+            // Added .Include(r => r.Contract) to load the related data
             var requests = await _context.ServiceRequests
+                .Include(r => r.Contract)
                 .AsNoTracking()
-                .Select(r => new ServiceRequestDto
-                {
-                    Id = r.Id,
-                    ContractId = r.ContractId,
-                    Description = r.Description,
-                    CostUSD = r.CostUSD,
-                    CostZAR = r.CostZAR,
-                    ExchangeRate = r.ExchangeRate
-                })
                 .ToListAsync();
 
             return Ok(requests);
@@ -39,21 +31,13 @@ namespace GLMSApi.Controllers
 
         // GET: api/servicerequests/{id}
         [HttpGet("{id}")]
-        public async Task<IActionResult> Get(int id)
+        public async Task<IActionResult> GetServiceRequest(int id)
         {
+            // Added .Include(r => r.Contract) here as well
             var request = await _context.ServiceRequests
+                .Include(r => r.Contract)
                 .AsNoTracking()
-                .Where(r => r.Id == id)
-                .Select(r => new ServiceRequestDto
-                {
-                    Id = r.Id,
-                    ContractId = r.ContractId,
-                    Description = r.Description,
-                    CostUSD = r.CostUSD,
-                    CostZAR = r.CostZAR,
-                    ExchangeRate = r.ExchangeRate
-                })
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(r => r.Id == id);
 
             if (request == null)
                 return NotFound();
@@ -63,58 +47,19 @@ namespace GLMSApi.Controllers
 
         // POST: api/servicerequests
         [HttpPost]
-        public async Task<IActionResult> Create(ServiceRequestDto dto)
+        public async Task<IActionResult> CreateServiceRequest([FromBody] ServiceRequest request)
         {
-            var request = new ServiceRequest
-            {
-                ContractId = dto.ContractId,
-                Description = dto.Description,
-                CostUSD = dto.CostUSD,
-                CostZAR = dto.CostZAR,
-                ExchangeRate = dto.ExchangeRate
-            };
+            if (request == null)
+                return BadRequest("Service request cannot be null");
+
+            var contractExists = await _context.Contracts.AnyAsync(c => c.Id == request.ContractId);
+            if (!contractExists)
+                return BadRequest("Invalid ContractId");
 
             _context.ServiceRequests.Add(request);
             await _context.SaveChangesAsync();
 
-            dto.Id = request.Id;
-
-            return CreatedAtAction(nameof(Get), new { id = request.Id }, dto);
-        }
-
-        // PUT: api/servicerequests/{id}
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, ServiceRequestDto dto)
-        {
-            var request = await _context.ServiceRequests.FindAsync(id);
-
-            if (request == null)
-                return NotFound();
-
-            request.ContractId = dto.ContractId;
-            request.Description = dto.Description;
-            request.CostUSD = dto.CostUSD;
-            request.CostZAR = dto.CostZAR;
-            request.ExchangeRate = dto.ExchangeRate;
-
-            await _context.SaveChangesAsync();
-
-            return Ok(dto);
-        }
-
-        // DELETE: api/servicerequests/{id}
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var request = await _context.ServiceRequests.FindAsync(id);
-
-            if (request == null)
-                return NotFound();
-
-            _context.ServiceRequests.Remove(request);
-            await _context.SaveChangesAsync();
-
-            return Ok();
+            return CreatedAtAction(nameof(GetServiceRequest), new { id = request.Id }, request);
         }
     }
 }

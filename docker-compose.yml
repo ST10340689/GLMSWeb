@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+
+  glmsdb:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: glmsdb
+    environment:
+      SA_PASSWORD: "YourStrong!Passw0rd"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - glms_db_data:/var/opt/mssql
+    networks:
+      - glms-network
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "YourStrong!Passw0rd", "-Q", "SELECT 1", "-C"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  glmsapi:
+    build:
+      context: .
+      dockerfile: GLMSApi/Dockerfile
+    container_name: glmsapi
+    depends_on:
+      glmsdb:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=glmsdb,1433;Database=GLMSDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;"
+      ASPNETCORE_ENVIRONMENT: "Development"
+    ports:
+      - "8080:8080"
+    networks:
+      - glms-network
+
+  glmsweb:
+    build:
+      context: .
+      dockerfile: GLMSWeb/Dockerfile
+    container_name: glmsweb
+    depends_on:
+      - glmsapi
+    environment:
+      ApiSettings__BaseUrl: "http://glmsapi:8080/"
+      ASPNETCORE_ENVIRONMENT: "Development"
+    ports:
+      - "8081:8080"
+    networks:
+      - glms-network
+
+volumes:
+  glms_db_data:
+
+networks:
+  glms-network:
+    driver: bridge

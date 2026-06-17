@@ -102,7 +102,9 @@ namespace GLMSInfrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<decimal>("ExchangeRate")
+                    b.Property<decimal>("
+                        
+                        ")
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");

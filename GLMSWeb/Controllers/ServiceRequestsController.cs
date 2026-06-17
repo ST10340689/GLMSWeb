@@ -1,16 +1,22 @@
 ﻿using GLMSInfrastructure.Models;
 using GLMSWeb.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using GLMSInfrastructure.DTOs;
 
 namespace GLMSWeb.Controllers
 {
     public class ServiceRequestsController : Controller
     {
         private readonly ServiceRequestsApiService _api;
+        private readonly ContractsApiService _contractsApi;
 
-        public ServiceRequestsController(ServiceRequestsApiService api)
+        public ServiceRequestsController(
+            ServiceRequestsApiService api,
+            ContractsApiService contractsApi)
         {
             _api = api;
+            _contractsApi = contractsApi;
         }
 
         // GET: ServiceRequests
@@ -31,14 +37,42 @@ namespace GLMSWeb.Controllers
             return View(request);
         }
 
-        // GET: Create
-        public IActionResult Create()
+        // GET: ServiceRequests/Create
+        public async Task<IActionResult> Create()
         {
+            var contractsList = new List<ContractDto>();
+
+            try
+            {
+                var apiContracts = await _contractsApi.GetContracts();
+
+                if (apiContracts != null && apiContracts.Any())
+                {
+                    contractsList.AddRange(apiContracts);
+                }
+            }
+            catch (Exception ex)
+            {
+                ModelState.AddModelError("", $"API Data Sync Error: {ex.Message}");
+            }
+
+            // FIXED: Using ContractList to prevent the HTML binding collision
+            if (contractsList.Any())
+            {
+                ViewBag.ContractList = new SelectList(contractsList, "Id", "Id");
+            }
+            else
+            {
+                ModelState.AddModelError("", "No active contract contracts found via the API.");
+                ViewBag.ContractList = new SelectList(Enumerable.Empty<SelectListItem>());
+            }
+
             return View();
         }
 
         // POST: Create
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ServiceRequest request)
         {
             var success = await _api.CreateServiceRequest(request);
@@ -46,6 +80,16 @@ namespace GLMSWeb.Controllers
             if (!success)
             {
                 ModelState.AddModelError("", "Failed to create service request via API");
+
+                var contracts = await _contractsApi.GetContracts();
+
+                // FIXED: Updated here as well for model validation failure re-renders
+                ViewBag.ContractList = new SelectList(
+                    contracts,
+                    "Id",
+                    "Id"
+                );
+
                 return View(request);
             }
 
@@ -65,6 +109,7 @@ namespace GLMSWeb.Controllers
 
         // POST: Edit
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(ServiceRequest request)
         {
             var success = await _api.UpdateServiceRequest(request);
@@ -91,9 +136,11 @@ namespace GLMSWeb.Controllers
 
         // POST: Delete
         [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            await _api.DeleteServiceRequest(id);
+            await _
+                .DeleteServiceRequest(id);
             return RedirectToAction(nameof(Index));
         }
     }

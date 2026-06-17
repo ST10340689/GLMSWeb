@@ -1,19 +1,29 @@
-using GLMSInfrastructure.Data;
-using GLMSInfrastructure.Services;
 using GLMSInfrastructure.Services;
 using GLMSWeb.Services;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
+// API Services
 builder.Services.AddHttpClient<ContractsApiService>(client =>
 {
-    client.BaseAddress = new Uri("https://localhost:7163/");
+    client.BaseAddress = new Uri(builder.Configuration["ApiSettings:BaseUrl"]);
 });
 
+builder.Services.AddHttpClient<ClientsApiService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["ApiSettings:BaseUrl"]);
+});
+
+builder.Services.AddHttpClient<ServiceRequestsApiService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["ApiSettings:BaseUrl"]);
+});
+
+// Currency service
 builder.Services.AddHttpClient<CurrencyService>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
